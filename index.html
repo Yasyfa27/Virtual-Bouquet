@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>Yas's Virtual Bouquet</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Poppins:wght@300;400;500;600&display=swap");
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        background-color: #0f0c29;
+        background-image: radial-gradient(
+            circle at 80% 10%,
+            rgba(255, 215, 0, 0.15) 0%,
+            transparent 20%
+          ),
+          radial-gradient(
+            circle at 10% 90%,
+            rgba(255, 105, 180, 0.15) 0%,
+            transparent 25%
+          ),
+          radial-gradient(
+            circle at 50% 50%,
+            rgba(255, 255, 255, 0.03) 0%,
+            transparent 60%
+          ),
+          linear-gradient(to bottom, #0f0c29, #201c45, #15122e);
+        background-attachment: fixed;
+        color: #fff;
+        font-family: "Poppins", sans-serif;
+        overflow: hidden;
+        height: 100vh;
+        width: 100vw;
+        position: relative;
+      }
+
+      canvas {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+      }
+
+      /* --- UI Container Styles --- */
+      .ui-container {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 20;
+        text-align: center;
+        width: 85%;
+        max-width: 400px;
+        background: rgba(20, 20, 30, 0.65);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        padding: 2.5rem 2rem;
+        border-radius: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 20px 60px -10px rgba(0, 0, 0, 0.6);
+        transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      h1 {
+        font-family: "Playfair Display", serif;
+        font-size: 2.8rem;
+        font-weight: 700;
+        font-style: italic;
+        margin-bottom: 0.8rem;
+        background: linear-gradient(to right, #fff1eb, #ace0f9);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow: 0 2px 10px rgba(255, 255, 255, 0.1);
+        letter-spacing: -0.5px;
+        line-height: 1.1;
+      }
+
+      p {
+        font-size: 0.9rem;
+        color: #b0b0d0;
+        margin-bottom: 2rem;
+        line-height: 1.6;
+        font-weight: 400;
+        letter-spacing: 0.3px;
+      }
+
+      /* Input Styling */
+      .input-group {
+        margin-bottom: 1.5rem;
+        text-align: left;
+      }
+
+      label {
+        font-size: 0.75rem;
+        color: #8f8fa3;
+        margin-bottom: 8px;
+        display: block;
+        margin-left: 2px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        font-family: "Poppins", sans-serif;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        padding: 12px 16px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
+        font-family: "Poppins", sans-serif;
+        font-size: 16px;
+        outline: none;
+        transition: all 0.3s;
+      }
+
+      input:focus,
+      textarea:focus {
+        border-color: #a0c4ff;
+        background: rgba(255, 255, 255, 0.1);
+        box-shadow: 0 0 0 4px rgba(160, 196, 255, 0.1);
+      }
+
+      button {
+        padding: 16px 30px;
+        border-radius: 12px;
+        border: none;
+        background: linear-gradient(135deg, #e2e2e2 0%, #ffffff 100%);
+        color: #0f0c29;
+        font-family: "Poppins", sans-serif;
+        font-weight: 600;
+        font-size: 0.95rem;
+        letter-spacing: 1px;
+        cursor: pointer;
+        transition: transform 0.3s, box-shadow 0.3s;
+        box-shadow: 0 5px 20px rgba(255, 255, 255, 0.15);
+        margin-top: 10px;
+        width: 100%;
+        text-transform: uppercase;
+        -webkit-appearance: none;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(255, 255, 255, 0.25);
+      }
+
+      button:active {
+        transform: scale(0.98);
+      }
+
+      /* --- Final Message --- */
+      #final-message {
+        position: absolute;
+        bottom: 40px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 90%;
+        max-width: 600px;
+        text-align: center;
+        z-index: 15;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 1.5s ease-in-out;
+      }
+
+      #final-message.visible {
+        opacity: 1;
+      }
+
+      #msg-title {
+        font-family: "Playfair Display", serif;
+        font-size: 3.2rem;
+        font-weight: 700;
+        font-style: italic;
+        color: #ffd700;
+        margin-bottom: 0.8rem;
+        text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+        line-height: 1.1;
+      }
+
+      #msg-body {
+        font-family: "Poppins", sans-serif;
+        font-size: 1rem;
+        color: #fff;
+        background: rgba(10, 10, 20, 0.75);
+        padding: 20px 30px;
+        border-radius: 16px;
+        display: inline-block;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(255, 215, 0, 0.3);
+        line-height: 1.7;
+        letter-spacing: 0.3px;
+        max-height: 35vh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+      .fade-out {
+        opacity: 0;
+        pointer-events: none;
+        transform: translate(-50%, -60%) scale(0.95);
+      }
+
+      /* --- Small Restart Button (Top Right) --- */
+      .restart-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        width: auto;
+        background: rgba(255, 255, 255, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: rgba(255, 255, 255, 0.9);
+        padding: 6px 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        z-index: 100;
+        border-radius: 20px;
+        backdrop-filter: blur(5px);
+        opacity: 0;
+        transition: all 0.3s;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .restart-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        color: #fff;
+        transform: scale(1.05);
+      }
+
+      /* --- Mobile Responsive Rules --- */
+      @media (max-width: 600px) {
+        .ui-container {
+          padding: 2rem 1.5rem;
+          width: 90%;
+        }
+
+        h1 {
+          font-size: 2.2rem;
+        }
+
+        #msg-title {
+          font-size: 1.8rem;
+          margin-bottom: 0.5rem;
+        }
+
+        #msg-body {
+          font-size: 0.85rem;
+          padding: 15px;
+          width: 95%;
+          max-height: 35vh;
+        }
+
+        #final-message {
+          bottom: 15%;
+          width: 95%;
+        }
+
+        .restart-btn {
+          top: 15px;
+          right: 15px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+
+    <!-- Setup Panel -->
+    <div id="setup-panel" class="ui-container">
+      <h1>Celebration Gift</h1>
+      <p>This is a virtual bouquet to celebrate your special moment!</p>
+
+      <div class="input-group">
+        <label>Recipient</label>
+        <input
+          type="text"
+          id="recipient-name"
+          placeholder="e.g. Yasyfa, B.Sc"
+        />
+      </div>
+
+      <div class="input-group">
+        <label>Message</label>
+        <textarea
+          id="custom-message"
+          rows="3"
+          placeholder="Write a heartfelt wish..."
+        ></textarea>
+      </div>
+
+      <button onclick="startGiftMode()">Create Gift</button>
+    </div>
+
+    <!-- Interaction Panel -->
+    <div id="gift-panel" class="ui-container hidden">
+      <h1>Surprise! 🎓</h1>
+      <p>Yasyfa sent you a special blooming surprise.</p>
+      <button onclick="bloomFlower()">Reveal Gift</button>
+    </div>
+
+    <!-- Final Message Overlay -->
+    <div id="final-message">
+      <h2 id="msg-title"></h2>
+      <div id="msg-body"></div>
+    </div>
+
+    <button class="restart-btn" id="reset-btn" onclick="location.reload()">
+      New Gift
+    </button>
+
+    <script>
+      const canvas = document.getElementById("world");
+      const ctx = canvas.getContext("2d");
+
+      let width, height;
+
+      // State
+      let state = "idle";
+      let recipientName = "";
+      let messageText = "";
+
+      // Entities
+      let confetti = [];
+      let sparkles = [];
+      let bouquet = [];
+      let grass = [];
+      let fireflies = [];
+      // Ribbon Animation State
+      let ribbonState = { scale: 0, alpha: 0, active: false };
+
+      // Config Colors
+      const flowerPalettes = [
+        { h: 350, s: 85, l: 55, type: "rose" }, // Deep Red Rose
+        { h: 45, s: 100, l: 50, type: "daisy" }, // Bright Sunflower
+        { h: 270, s: 70, l: 65, type: "tulip" }, // Purple Tulip
+        { h: 210, s: 90, l: 65, type: "rose" }, // Blue Rose
+        { h: 320, s: 80, l: 75, type: "daisy" }, // Pink Daisy
+        { h: 30, s: 90, l: 60, type: "tulip" }, // Orange Tulip
+        { h: 340, s: 30, l: 90, type: "rose" }, // White/Pinkish Rose
+      ];
+
+      // --- CLASSES ---
+
+      class Firefly {
+        constructor() {
+          this.x = Math.random() * width;
+          this.y = Math.random() * height * 0.8 + height * 0.2;
+          this.vx = (Math.random() - 0.5) * 0.5;
+          this.vy = (Math.random() - 0.5) * 0.5;
+          this.size = Math.random() * 2 + 1;
+          this.alpha = Math.random();
+          this.fade = 0.01;
+        }
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.alpha += this.fade;
+          if (this.alpha > 1 || this.alpha < 0) this.fade *= -1;
+        }
+        draw() {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, this.alpha);
+          ctx.fillStyle = "#ffffaa";
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = "#ffffaa";
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      class Sparkle {
+        constructor(x, y) {
+          this.x = x;
+          this.y = y;
+          this.size = Math.random() * 4 + 2;
+          this.life = 1;
+          this.decay = Math.random() * 0.01 + 0.005;
+          this.vx = (Math.random() - 0.5) * 1;
+          this.vy = (Math.random() - 0.5) * 1 - 0.5;
+        }
+
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.life -= this.decay;
+          this.size *= 0.98;
+        }
+
+        draw() {
+          if (this.life <= 0) return;
+          ctx.save();
+          ctx.globalAlpha = this.life;
+          ctx.fillStyle = "#fff";
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = "#ffffaa";
+
+          ctx.translate(this.x, this.y);
+          ctx.beginPath();
+          for (let i = 0; i < 4; i++) {
+            ctx.rotate(Math.PI / 2);
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, this.size);
+          }
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
+      class Confetti {
+        constructor() {
+          this.init(true);
+        }
+
+        init(randomY = false) {
+          this.x = Math.random() * width;
+          this.y = randomY ? Math.random() * height - height : -20;
+          this.w = Math.random() * 8 + 4;
+          this.h = Math.random() * 5 + 4;
+          this.color = `hsl(${Math.random() * 360}, 80%, 60%)`;
+          this.vy = Math.random() * 2 + 1;
+          this.vx = (Math.random() - 0.5) * 2;
+          this.angle = Math.random() * Math.PI * 2;
+          this.vAngle = (Math.random() - 0.5) * 0.1;
+        }
+
+        update() {
+          this.y += this.vy;
+          this.x += this.vx;
+          this.angle += this.vAngle;
+          if (this.y > height) this.init();
+        }
+
+        draw() {
+          ctx.save();
+          ctx.translate(this.x, this.y);
+          ctx.rotate(this.angle);
+          ctx.fillStyle = this.color;
+          ctx.fillRect(-this.w / 2, -this.h / 2, this.w, this.h);
+          ctx.restore();
+        }
+      }
+
+      class Stem {
+        constructor(startX, startY, angleOffset, lengthScale) {
+          this.h = 0;
+          this.maxH = height * 0.5 * lengthScale;
+          this.x = startX;
+          this.y = startY;
+          this.angleOffset = angleOffset;
+          this.width = 6;
+          this.grown = false;
+
+          this.controlX = this.x + Math.sin(angleOffset) * 120;
+        }
+
+        update() {
+          if (this.h < this.maxH) {
+            this.h += (this.maxH - this.h) * 0.025;
+          } else {
+            this.grown = true;
+          }
+        }
+
+        draw() {
+          const progress = this.h / this.maxH;
+          const currentTipX =
+            this.x + Math.sin(this.angleOffset) * (this.h * 0.5);
+          const currentTipY = this.y - this.h;
+
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "#2e7d32";
+          ctx.lineWidth = this.width;
+
+          ctx.beginPath();
+          ctx.moveTo(this.x, this.y);
+          ctx.quadraticCurveTo(
+            this.x,
+            this.y - this.h / 2,
+            currentTipX,
+            currentTipY
+          );
+          ctx.stroke();
+
+          if (progress > 0.3) {
+            ctx.fillStyle = "#388e3c";
+            const leafY = this.y - this.h * 0.4;
+            const leafX = this.x + (currentTipX - this.x) * 0.4;
+
+            ctx.beginPath();
+            ctx.ellipse(
+              leafX,
+              leafY,
+              25 * progress,
+              10 * progress,
+              this.angleOffset + 0.6,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+
+            if (progress > 0.6) {
+              const leafY2 = this.y - this.h * 0.7;
+              const leafX2 = this.x + (currentTipX - this.x) * 0.7;
+              ctx.beginPath();
+              ctx.ellipse(
+                leafX2,
+                leafY2,
+                20 * progress,
+                8 * progress,
+                this.angleOffset - 0.6,
+                0,
+                Math.PI * 2
+              );
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+          return { x: currentTipX, y: currentTipY };
+        }
+      }
+
+      class Petal {
+        constructor(type, layer, scaleMax, color) {
+          this.type = type;
+          this.layer = layer;
+          this.scaleMax = scaleMax;
+          this.scale = 0;
+          this.color = color;
+          this.targetScale = 1;
+          this.angleOffset = (Math.random() - 0.5) * 0.5;
+        }
+
+        update() {
+          if (this.scale < this.targetScale) {
+            this.scale += (this.targetScale - this.scale) * 0.04;
+          }
+        }
+
+        draw(cx, cy, baseAngle) {
+          if (this.scale <= 0.01) return;
+
+          const size = this.scaleMax * this.scale;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(baseAngle + this.angleOffset);
+
+          let grad = ctx.createLinearGradient(0, 0, 0, -size * 2);
+          grad.addColorStop(
+            0,
+            `hsla(${this.color.h}, ${this.color.s}%, 30%, 1)`
+          );
+          grad.addColorStop(
+            0.5,
+            `hsla(${this.color.h}, ${this.color.s}%, ${this.color.l}%, 1)`
+          );
+          grad.addColorStop(
+            1,
+            `hsla(${this.color.h}, ${this.color.s}%, ${this.color.l + 15}%, 1)`
+          );
+          ctx.fillStyle = grad;
+          ctx.shadowBlur = 5;
+          ctx.shadowColor = "rgba(0,0,0,0.3)";
+
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+
+          if (this.type === "rose") {
+            ctx.bezierCurveTo(size / 2, -size / 2, size, -size, 0, -size * 1.8);
+            ctx.bezierCurveTo(-size, -size, -size / 2, -size / 2, 0, 0);
+          } else if (this.type === "daisy") {
+            ctx.ellipse(0, -size, size / 3.5, size, 0, 0, Math.PI * 2);
+          } else if (this.type === "tulip") {
+            ctx.bezierCurveTo(
+              size / 2,
+              -size / 3,
+              size / 2,
+              -size * 1.5,
+              0,
+              -size * 1.8
+            );
+            ctx.bezierCurveTo(
+              -size / 2,
+              -size * 1.5,
+              -size / 2,
+              -size / 3,
+              0,
+              0
+            );
+          }
+
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      class Flower {
+        constructor(x, y, angle, scale, config) {
+          this.stem = new Stem(x, y, angle, scale);
+          this.color = config;
+          this.type = config.type;
+          this.petals = [];
+
+          let layers = 5;
+          let count = 5;
+
+          if (this.type === "daisy") {
+            layers = 2;
+            count = 14;
+          } else {
+            layers = 4;
+          }
+
+          for (let l = 0; l < layers; l++) {
+            const layerCount = this.type === "daisy" ? count : 4 + l;
+            const size =
+              this.type === "daisy"
+                ? (35 + l * 10) * scale
+                : (25 + l * 15) * scale;
+
+            for (let i = 0; i < layerCount; i++) {
+              const petalAngle = ((Math.PI * 2) / layerCount) * i + l * 0.5;
+              const p = new Petal(this.type, l, size, this.color);
+              p.baseAngle = petalAngle;
+              this.petals.push(p);
+            }
+          }
+        }
+
+        updateAndDraw() {
+          const tip = this.stem.draw();
+          this.stem.update();
+
+          if (this.stem.grown || this.stem.h > this.stem.maxH * 0.7) {
+            const sortedPetals = [...this.petals].sort(
+              (a, b) => b.layer - a.layer
+            );
+
+            sortedPetals.forEach((p) => {
+              p.update();
+              p.draw(tip.x, tip.y, p.baseAngle);
+            });
+
+            // Center
+            ctx.beginPath();
+            if (this.type === "daisy") {
+              ctx.fillStyle = "#3e2723";
+              ctx.arc(tip.x, tip.y, 10, 0, Math.PI * 2);
+            } else {
+              ctx.fillStyle = "#ffeb3b";
+              ctx.arc(tip.x, tip.y, 5, 0, Math.PI * 2);
+            }
+            ctx.fill();
+
+            if (Math.random() < 0.05 && state === "bloomed") {
+              sparkles.push(
+                new Sparkle(
+                  tip.x + (Math.random() - 0.5) * 50,
+                  tip.y + (Math.random() - 0.5) * 50
+                )
+              );
+            }
+          }
+        }
+      }
+
+      // --- SETUP ---
+
+      function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        initGrass();
+        if (state === "idle") initIdleConfetti();
+      }
+      window.addEventListener("resize", resize);
+
+      function initGrass() {
+        grass = [];
+        const count = Math.ceil(width / 5);
+        for (let i = 0; i < count; i++) {
+          grass.push({
+            x: i * 5 + Math.random() * 5,
+            h: 20 + Math.random() * 40,
+            angle: (Math.random() - 0.5) * 0.3,
+            speed: 0.005 + Math.random() * 0.01,
+          });
+        }
+      }
+
+      function initIdleConfetti() {
+        confetti = [];
+        fireflies = [];
+        for (let i = 0; i < 30; i++) confetti.push(new Confetti());
+        for (let i = 0; i < 15; i++) fireflies.push(new Firefly());
+      }
+
+      // --- LOGIC ---
+
+      function startGiftMode() {
+        recipientName =
+          document.getElementById("recipient-name").value || "Graduate";
+        messageText =
+          document.getElementById("custom-message").value ||
+          "Happy Graduation!";
+
+        const setup = document.getElementById("setup-panel");
+        setup.classList.add("fade-out");
+        setTimeout(() => setup.classList.add("hidden"), 800);
+
+        const gift = document.getElementById("gift-panel");
+        gift.classList.remove("hidden");
+      }
+
+      function bloomFlower() {
+        const gift = document.getElementById("gift-panel");
+        gift.classList.add("fade-out");
+        setTimeout(() => gift.classList.add("hidden"), 800);
+
+        state = "growing";
+
+        // Reset Ribbon State
+        ribbonState = { scale: 0, alpha: 0, active: false };
+
+        const cx = width / 2;
+        const stemBaseY = height + 50;
+
+        // --- Responsive Logic ---
+        // Detect if screen is narrow (mobile)
+        const isMobile = width < 600;
+
+        // Adjust spread and scale dynamically
+        // Mobile: Spread sedikit dirapatkan agar tetap dalam layar vertikal
+        const spread = isMobile ? width * 0.14 : 110;
+        // Scale kepala bunga tetap kecil agar tidak memenuhi layar
+        const scaleMod = isMobile ? 0.5 : 0.85;
+
+        // Height Multipliers (Mobile: Dibuat TINGGI BANGET / Jangkung)
+        // Di desktop normal (sekitar 1.75), di mobile kita naikkan drastis ke 2.8+
+        // Rumus tinggi max = (height * 0.5) * Multiplier * ScaleMod
+        const hCenter = isMobile ? 3.2 : 1.75;
+        const hLayer1 = isMobile ? 2.9 : 1.65;
+        const hLayer2 = isMobile ? 2.6 : 1.55;
+        const hLayer3 = isMobile ? 2.3 : 1.45;
+
+        bouquet = [];
+
+        // Urutan layer (tengah -> luar)
+
+        // 1. Center - Big Sunflower
+        bouquet.push(
+          new Flower(cx, stemBaseY, 0, hCenter * scaleMod, flowerPalettes[1])
+        );
+
+        // 2. Left - Red Rose
+        bouquet.push(
+          new Flower(
+            cx - spread * 0.7,
+            stemBaseY,
+            -0.12,
+            hLayer1 * scaleMod,
+            flowerPalettes[0]
+          )
+        );
+
+        // 3. Right - Purple Tulip
+        bouquet.push(
+          new Flower(
+            cx + spread * 0.7,
+            stemBaseY,
+            0.12,
+            hLayer1 * scaleMod,
+            flowerPalettes[2]
+          )
+        );
+
+        // 4. Far Left - Blue Rose
+        bouquet.push(
+          new Flower(
+            cx - spread * 1.5,
+            stemBaseY,
+            -0.25,
+            hLayer2 * scaleMod,
+            flowerPalettes[3]
+          )
+        );
+
+        // 5. Far Right - Pink Daisy
+        bouquet.push(
+          new Flower(
+            cx + spread * 1.5,
+            stemBaseY,
+            0.25,
+            hLayer2 * scaleMod,
+            flowerPalettes[4]
+          )
+        );
+
+        // 6. Extra Far Left - Orange Tulip
+        bouquet.push(
+          new Flower(
+            cx - spread * 2.3,
+            stemBaseY,
+            -0.4,
+            hLayer3 * scaleMod,
+            flowerPalettes[5]
+          )
+        );
+
+        // 7. Extra Far Right - White Rose
+        bouquet.push(
+          new Flower(
+            cx + spread * 2.3,
+            stemBaseY,
+            0.4,
+            hLayer3 * scaleMod,
+            flowerPalettes[6]
+          )
+        );
+
+        for (let i = 0; i < 100; i++) confetti.push(new Confetti());
+
+        animate();
+
+        // Show message
+        setTimeout(() => {
+          state = "bloomed";
+          const msgEl = document.getElementById("final-message");
+          document.getElementById("msg-title").innerText = `${recipientName}`;
+          document.getElementById("msg-body").innerText = messageText;
+          msgEl.classList.add("visible");
+
+          setTimeout(() => {
+            document.getElementById("reset-btn").style.opacity = "1";
+          }, 2000);
+        }, 3500);
+      }
+
+      function drawEnvironment() {
+        // Grass
+        ctx.fillStyle = "#0c1f13";
+        const time = Date.now() * 0.001;
+
+        ctx.beginPath();
+        grass.forEach((g, i) => {
+          const sway = Math.sin(time + i) * 5;
+          ctx.moveTo(g.x, height);
+          ctx.lineTo(g.x + sway, height - g.h);
+          ctx.lineTo(g.x + 5 + sway, height);
+        });
+        ctx.fill();
+
+        // Ground gradient
+        let grad = ctx.createLinearGradient(0, height - 80, 0, height);
+        grad.addColorStop(0, "transparent");
+        grad.addColorStop(1, "rgba(0,0,0,0.8)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, height - 100, width, 100);
+
+        // Fireflies
+        fireflies.forEach((f) => {
+          f.update();
+          f.draw();
+        });
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, width, height);
+
+        confetti.forEach((c) => {
+          c.update();
+          c.draw();
+        });
+
+        drawEnvironment();
+
+        if (bouquet.length > 0) {
+          bouquet.forEach((flower) => flower.updateAndDraw());
+
+          // Check if stems have grown enough to show ribbon
+          if (state === "growing" || state === "bloomed") {
+            // Start animating ribbon when the center flower grows a bit
+            // Karena bunga tinggi banget, kita tunggu tumbuh lebih tinggi sedikit sebelum muncul pita
+            if (bouquet[0].stem.h > 80) {
+              ribbonState.active = true;
+            }
+          }
+
+          if (ribbonState.active) {
+            // Update animation values
+            if (ribbonState.scale < 1) ribbonState.scale += 0.03;
+            if (ribbonState.alpha < 1) ribbonState.alpha += 0.05;
+
+            // Responsive Ribbon Position
+            const ribbonX = width / 2;
+            const isMobile = width < 600;
+            // Di mobile pita agak dinaikkan sedikit karena batangnya panjang
+            const ribbonY = isMobile ? height - 120 : height - 120;
+            // Skala ribbon
+            const rScale = isMobile
+              ? 0.65 * ribbonState.scale
+              : ribbonState.scale;
+
+            ctx.save();
+            ctx.translate(ribbonX, ribbonY);
+            ctx.scale(rScale, rScale);
+            ctx.globalAlpha = ribbonState.alpha;
+
+            ctx.strokeStyle = "#d32f2f";
+            ctx.lineWidth = 12;
+            ctx.lineCap = "round";
+
+            ctx.beginPath();
+            ctx.moveTo(-40, 15);
+            ctx.quadraticCurveTo(0, -5, 40, 15);
+            ctx.stroke();
+
+            ctx.fillStyle = "#b71c1c";
+            ctx.beginPath();
+            ctx.arc(0, 5, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(0, 5);
+            ctx.quadraticCurveTo(-10, 40, -25, 60);
+            ctx.moveTo(0, 5);
+            ctx.quadraticCurveTo(10, 40, 25, 60);
+            ctx.lineWidth = 8;
+            ctx.stroke();
+
+            ctx.restore();
+          }
+
+          sparkles.forEach((s, index) => {
+            s.update();
+            s.draw();
+            if (s.life <= 0) sparkles.splice(index, 1);
+          });
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // Init
+      resize();
+      initIdleConfetti();
+      initGrass();
+
+      function idleLoop() {
+        if (state === "idle") {
+          ctx.clearRect(0, 0, width, height);
+          confetti.forEach((c) => {
+            c.update();
+            c.draw();
+          });
+          drawEnvironment();
+          requestAnimationFrame(idleLoop);
+        }
+      }
+      idleLoop();
+    </script>
+  </body>
+</html>
